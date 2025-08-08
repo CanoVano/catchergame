@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Catcher Game - Enhanced (Revised)</title>
+    <style>
+        /* Basic Page Styling */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        /* Game Container */
+        #game-container {
+            position: relative;
+            border: 5px solid #ffffff;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 100%);
+        }
+        /* Canvas Styling */
+        #game-canvas {
+            display: block;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 100%);
+        }
+        /* UI Styling */
+        #ui-container {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+        #level-display {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 18px;
+        }
+        /* Overlay Styling */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: white;
+            z-index: 100;
+        }
+        .overlay-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        .overlay h1 {
+            margin: 0 0 20px 0;
+            font-size: 48px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #FFD700, #FF6B6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .overlay p {
+            font-size: 20px;
+            margin: 15px 0;
+            opacity: 0.9;
+        }
+        .controls {
+            font-size: 16px;
+            margin: 20px 0;
+            opacity: 0.8;
+        }
+        /* Button Styling */
+        button {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E8E);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+            border: 2px solid transparent;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background: linear-gradient(135deg, #FF8E8E, #FFB3B3);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        /* Particle effects */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 50;
+        }
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            #game-container {
+                width: 95vw;
+                height: 70vh;
+            }
+            #game-canvas {
+                width: 100%;
+                height: 100%;
+            }
+            .overlay h1 {
+                font-size: 36px;
+            }
+            .overlay p {
+                font-size: 18px;
+            }
+            button {
+                padding: 12px 24px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas" width="800" height="600"></canvas>
+        <div id="ui-container">
+            <div id="score-display">Score: 0</div>
+            <div id="level-display">Level: 1</div>
+            <div id="lives-display">Lives: ❤️❤️❤️</div>
+        </div>
+        <div id="game-over-screen" class="overlay" style="display: none;">
+            <div class="overlay-content">
+                <h1>Game Over!</h1>
+                <p>Your Final Score: <span id="final-score">0</span></p>
+                <p>Level Reached: <span id="final-level">1</span></p>
+                <button id="restart-button">Play Again</button>
+            </div>
+        </div>
+        <div id="start-screen" class="overlay">
+            <div class="overlay-content">
+                <h1>🍎 Fruit Catcher 🍎</h1>
+                <p>Catch falling apples to score points!</p>
+                <p>Avoid the bombs or lose a life!</p>
+                <div class="controls">
+                    <p>🖱️ Use mouse to move</p>
+                    <p>⬅️➡️ Or use arrow keys</p>
+                </div>
+                <button id="start-button">Start Game</button>
+            </div>
+        </div>
+        <div id="level-up-screen" class="overlay" style="display: none;">
+            <div class="overlay-content">
+                <h1>Level Up! 🎉</h1>
+                <p>Level <span id="new-level">2</span></p>
+                <p>Get ready for more fruits!</p>
+                <button id="continue-button">Continue</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get DOM elements
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const scoreDisplay = document.getElementById('score-display');
+            const levelDisplay = document.getElementById('level-display');
+            const livesDisplay = document.getElementById('lives-display');
+            const startScreen = document.getElementById('start-screen');
+            const gameOverScreen = document.getElementById('game-over-screen');
+            const levelUpScreen = document.getElementById('level-up-screen');
+            const finalScore = document.getElementById('final-score');
+            const finalLevel = document.getElementById('final-level');
+            const newLevel = document.getElementById('new-level');
+            const startButton = document.getElementById('start-button');
+            const restartButton = document.getElementById('restart-button');
+            const continueButton = document.getElementById('continue-button');
+            // Game constants
+            const BASKET_WIDTH = 100;
+            const BASKET_HEIGHT = 60;
+            const ITEM_SIZE = 40;
+            const BASE_GRAVITY = 0.02;
+            const BASE_SPEED = 2;
+            let MAX_ITEMS = 5;
+            // Game state variables
+            let score = 0;
+            let level = 1;
+            let lives = 3;
+            let gameInterval;
+            let items = [];
+            let particles = [];
+            let isGameRunning = false;
+            let mouseX = 0;
+            let isPaused = false;
+            // Player (basket) state
+            const player = {
+                x: canvas.width / 2 - BASKET_WIDTH / 2,
+                y: canvas.height - BASKET_HEIGHT - 20,
+                width: BASKET_WIDTH,
+                height: BASKET_HEIGHT,
+                speed: 12,
+                dx: 0,
+                targetX: 0
+            };
+            // Keyboard input state
+            const keys = {
+                ArrowRight: false,
+                ArrowLeft: false
+            };
+            // --- EVENT LISTENERS ---
+            // Mouse controls
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                mouseX = e.clientX - rect.left;
+                if (isGameRunning && !isPaused) {
+                    player.targetX = mouseX - BASKET_WIDTH / 2;
+                }
+            });
+            // Touch controls for mobile
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                mouseX = touch.clientX - rect.left;
+                if (isGameRunning && !isPaused) {
+                    player.targetX = mouseX - BASKET_WIDTH / 2;
+                }
+            });
+            // Keyboard controls
+            document.addEventListener('keydown', e => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    keys[e.key] = true;
+                }
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    if (isGameRunning) {
+                        togglePause();
+                    }
+                }
+            });
+            document.addEventListener('keyup', e => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    keys[e.key] = false;
+                }
+            });
+            // Button controls
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', startGame);
+            continueButton.addEventListener('click', () => {
+                levelUpScreen.style.display = 'none';
+                isPaused = false;
+            });
+            
+            // --- UTILITY FUNCTIONS ---
+
+            // ## REVISED FUNCTION ##
+            // This function is now cleaner and fixes the pause conflict bug.
+            function togglePause() {
+                // BUG FIX: Do not allow pausing/unpausing if the Level Up screen is active.
+                if (levelUpScreen.style.display === 'flex') {
+                    return;
+                }
+                isPaused = !isPaused;
+                // REFINEMENT: The drawing logic for the "PAUSED" text is now handled
+                // exclusively by the main draw() loop, so it's been removed from here.
+            }
+
+            function createParticle(x, y, color = '#FFD700') {
+                return {
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10 - 5,
+                    life: 30,
+                    maxLife: 30,
+                    color,
+                    size: Math.random() * 4 + 2
+                };
+            }
+            function updateParticles() {
+                particles = particles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.vy += 0.2; // gravity
+                    particle.life--;
+                    return particle.life > 0;
+                });
+            }
+            function drawParticles() {
+                particles.forEach(particle => {
+                    const alpha = particle.life / particle.maxLife;
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = particle.color;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+            }
+            // --- GAME LOGIC ---
+            function resetItem(item) {
+                item.y = -ITEM_SIZE - Math.random() * 300;
+                item.x = Math.random() * (canvas.width - ITEM_SIZE);
+                item.vy = BASE_SPEED + (level - 1) * 0.3 + Math.random() * 1.5;
+                item.rotation = 0;
+                item.rotationSpeed = (Math.random() - 0.5) * 0.2;
+                item.collected = false;
+                item.active = true;
+                // Randomize type again to ensure variety
+                const bombChance = Math.min(0.25 + level * 0.03, 0.35);
+                item.type = Math.random() < bombChance ? 'bomb' : 'apple';
+            }
+            function createItems() {
+                items = [];
+                MAX_ITEMS = Math.min(6 + Math.floor(level / 3), 10);
+                // Ensure at least 60% apples
+                let appleCount = 0;
+                let bombCount = 0;
+                for (let i = 0; i < MAX_ITEMS; i++) {
+                    const bombChance = Math.min(0.25 + level * 0.03, 0.35);
+                    let isBomb = Math.random() < bombChance;
+                    // Force balance if too many bombs
+                    if (bombCount >= Math.floor(MAX_ITEMS * 0.4)) {
+                        isBomb = false;
+                    }
+                    // Ensure at least some apples
+                    if (i >= MAX_ITEMS - 2 && appleCount === 0) {
+                        isBomb = false;
+                    }
+                    if (isBomb) {
+                        bombCount++;
+                    } else {
+                        appleCount++;
+                    }
+                    const item = {
+                        x: 0,
+                        y: 0,
+                        width: ITEM_SIZE,
+                        height: ITEM_SIZE,
+                        vy: 0,
+                        type: isBomb ? 'bomb' : 'apple',
+                        rotation: 0,
+                        rotationSpeed: 0,
+                        collected: false,
+                        active: true,
+                        spawnDelay: i * 30 // Stagger spawning
+                    };
+                    resetItem(item);
+                    item.y = -ITEM_SIZE * (2 + i * 2 + Math.random() * 10);
+                    items.push(item);
+                }
+                console.log(`Level ${level}: Created ${appleCount} apples, ${bombCount} bombs`);
+            }
+            function drawItem(item) {
+                ctx.save();
+                ctx.translate(item.x + item.width / 2, item.y + item.height / 2);
+                ctx.rotate(item.rotation);
+                if (item.type === 'apple') {
+                    // Draw apple
+                    ctx.fillStyle = '#FF0000';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ITEM_SIZE / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Apple shine
+                    ctx.fillStyle = '#FF6B6B';
+                    ctx.beginPath();
+                    ctx.arc(-8, -8, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Stem
+                    ctx.fillStyle = '#8B4513';
+                    ctx.fillRect(-2, -ITEM_SIZE / 2, 4, 8);
+                    // Leaf
+                    ctx.fillStyle = '#228B22';
+                    ctx.beginPath();
+                    ctx.ellipse(5, -ITEM_SIZE / 2 + 2, 6, 3, 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Draw bomb
+                    ctx.fillStyle = '#2C2C2C';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ITEM_SIZE / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Bomb highlight
+                    ctx.fillStyle = '#4A4A4A';
+                    ctx.beginPath();
+                    ctx.arc(-6, -6, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Fuse
+                    ctx.strokeStyle = '#8B4513';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -ITEM_SIZE / 2);
+                    ctx.lineTo(-5, -ITEM_SIZE / 2 - 10);
+                    ctx.stroke();
+                    // Spark
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(-5, -ITEM_SIZE / 2 - 10, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+            function drawBasket() {
+                ctx.save();
+                ctx.fillStyle = '#8B4513';
+                // Basket body
+                ctx.fillRect(player.x, player.y + 15, player.width, player.height - 15);
+                // Basket weave pattern
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 5; i++) {
+                    const y = player.y + 20 + i * 8;
+                    ctx.beginPath();
+                    ctx.moveTo(player.x, y);
+                    ctx.lineTo(player.x + player.width, y);
+                    ctx.stroke();
+                }
+                for (let i = 0; i < 8; i++) {
+                    const x = player.x + i * 12.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x, player.y + 15);
+                    ctx.lineTo(x, player.y + player.height);
+                    ctx.stroke();
+                }
+                // Handle
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(player.x + player.width / 2, player.y + 10, 25, Math.PI, 0);
+                ctx.stroke();
+                ctx.restore();
+            }
+            function startGame() {
+                // Complete reset of game state
+                score = 0;
+                level = 1;
+                lives = 3;
+                isGameRunning = true;
+                isPaused = false;
+                particles = [];
+                items = [];
+                // Reset player position
+                player.x = canvas.width / 2 - BASKET_WIDTH / 2;
+                player.targetX = player.x;
+                player.dx = 0;
+                // Clear any existing intervals
+                if (gameInterval) {
+                    cancelAnimationFrame(gameInterval);
+                    gameInterval = null;
+                }
+                // Hide overlays
+                startScreen.style.display = 'none';
+                gameOverScreen.style.display = 'none';
+                levelUpScreen.style.display = 'none';
+                // Update UI and create items
+                updateUI();
+                createItems();
+                // Start the game loop
+                console.log('Starting new game...');
+                gameLoop();
+            }
+            function gameLoop() {
+                if (!isGameRunning) {
+                    console.log('Game stopped');
+                    return;
+                }
+                if (!isPaused) {
+                    update();
+                }
+                draw();
+                gameInterval = requestAnimationFrame(gameLoop);
+            }
+            function update() {
+                // Smooth player movement with mouse
+                const targetDiff = player.targetX - player.x;
+                player.x += targetDiff * 0.15;
+                // Keyboard movement
+                player.dx = 0;
+                if (keys.ArrowRight) {
+                    player.dx = player.speed;
+                    player.targetX = player.x + player.speed;
+                }
+                if (keys.ArrowLeft) {
+                    player.dx = -player.speed;
+                    player.targetX = player.x - player.speed;
+                }
+                player.x += player.dx;
+                // Wall collision for player
+                if (player.x < 0) {
+                    player.x = 0;
+                    player.targetX = 0;
+                }
+                if (player.x + player.width > canvas.width) {
+                    player.x = canvas.width - player.width;
+                    player.targetX = player.x;
+                }
+                // Update items
+                let activeItems = 0;
+                items.forEach((item, index) => {
+                    if (!item.active) return;
+                    // Handle spawn delay
+                    if (item.spawnDelay > 0) {
+                        item.spawnDelay--;
+                        return;
+                    }
+                    activeItems++;
+                    // Apply gravity and rotation
+                    item.vy += BASE_GRAVITY * (1 + level * 0.1);
+                    item.y += item.vy;
+                    item.rotation += item.rotationSpeed;
+                    // Check collision with player
+                    if (!item.collected &&
+                        item.x < player.x + player.width - 10 &&
+                        item.x + item.width > player.x + 10 &&
+                        item.y < player.y + player.height - 5 &&
+                        item.y + item.height > player.y + 15
+                    ) {
+                        item.collected = true;
+                        if (item.type === 'apple') {
+                            score += 10 * level;
+                            // Create celebration particles
+                            for (let i = 0; i < 8; i++) {
+                                particles.push(createParticle(
+                                    item.x + item.width / 2,
+                                    item.y + item.height / 2,
+                                    '#FFD700'
+                                ));
+                            }
+                        } else {
+                            lives--;
+                            // Create explosion particles
+                            for (let i = 0; i < 12; i++) {
+                                particles.push(createParticle(
+                                    item.x + item.width / 2,
+                                    item.y + item.height / 2,
+                                    '#FF4444'
+                                ));
+                            }
+                        }
+                        // Reset item after short delay
+                        setTimeout(() => {
+                            resetItem(item);
+                        }, 100);
+                        updateUI();
+                    }
+                    // Reset if off-screen
+                    if (item.y > canvas.height + 50) {
+                        if (item.type === 'apple' && !item.collected) {
+                            lives--;
+                            updateUI();
+                        }
+                        resetItem(item);
+                    }
+                });
+                // Ensure minimum number of active items
+                if (activeItems < 3) {
+                    items.forEach(item => {
+                        if (!item.active && Math.random() < 0.1) {
+                            resetItem(item);
+                        }
+                    });
+                }
+                // Update particles
+                updateParticles();
+                // Check for level up
+                const scoreThreshold = 100 + (level - 1) * 150;
+                if (score >= scoreThreshold && score > 0) {
+                    levelUp();
+                }
+                // Check for game over
+                if (lives <= 0) {
+                    endGame();
+                }
+            }
+            function draw() {
+                // Clear canvas with gradient background
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(1, '#98FB98');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                // Draw clouds
+                drawClouds();
+                // Draw items (only active ones that have spawned)
+                items.forEach(item => {
+                    if (item.active && item.spawnDelay <= 0 && !item.collected) {
+                        drawItem(item);
+                    }
+                });
+                // Draw player
+                drawBasket();
+                // Draw particles
+                drawParticles();
+                // Draw pause overlay if paused
+                if (isPaused && !levelUpScreen.style.display.includes('flex')) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 48px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
+                    ctx.font = '24px Arial';
+                    ctx.fillText('Press SPACE to continue', canvas.width / 2, canvas.height / 2 + 50);
+                }
+            }
+            function drawClouds() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                // Cloud 1
+                ctx.beginPath();
+                ctx.arc(150, 100, 30, 0, Math.PI * 2);
+                ctx.arc(180, 100, 40, 0, Math.PI * 2);
+                ctx.arc(210, 100, 30, 0, Math.PI * 2);
+                ctx.fill();
+                // Cloud 2
+                ctx.beginPath();
+                ctx.arc(600, 150, 25, 0, Math.PI * 2);
+                ctx.arc(625, 150, 35, 0, Math.PI * 2);
+                ctx.arc(650, 150, 25, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            function updateUI() {
+                scoreDisplay.textContent = `Score: ${score}`;
+                levelDisplay.textContent = `Level: ${level}`;
+                livesDisplay.innerHTML = `Lives: ${'❤️'.repeat(Math.max(0, lives))}`;
+            }
+            function levelUp() {
+                level++;
+                newLevel.textContent = level;
+                levelUpScreen.style.display = 'flex';
+                isPaused = true;
+                // Create new items for the new level with better distribution
+                createItems();
+                console.log(`Level up! Now level ${level}`);
+            }
+            function endGame() {
+                console.log('Game ending...');
+                isGameRunning = false;
+                isPaused = false;
+                finalScore.textContent = score;
+                finalLevel.textContent = level;
+                gameOverScreen.style.display = 'flex';
+                // Clear animation frame
+                if (gameInterval) {
+                    cancelAnimationFrame(gameInterval);
+                    gameInterval = null;
+                }
+                // Clear all items and particles
+                items = [];
+                particles = [];
+                console.log('Game ended, ready to restart');
+            }
+            // Initialize mouse position
+            player.targetX = player.x;
+        });
+    </script>
+</body>
+</html>
